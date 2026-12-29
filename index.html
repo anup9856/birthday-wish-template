@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Birthday • For you</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet" />
+
+    <style>
+        :root {
+            --berry: #9b0f47;
+            --berry-hover: #7f0a39;
+            --plum: #321226;
+            --heading: #4a0e2e;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+            min-height: 100dvh;
+            user-select: none;
+            background: linear-gradient(180deg, #fff5f7 0%, #ffd2e4 42%, #ff7eb6 78%, #ff2a85 100%);
+            transition: background 0.8s ease;
+        }
+
+        body.scene-3d-active {
+            background: radial-gradient(circle at center, #ffffff 42%, #fce6f3 82%, #f9d5ec 100%);
+        }
+
+        .font-serif-italic {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-style: italic;
+        }
+
+        /* Floating Hearts & Sparkles */
+        #particles-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+            transition: opacity 0.6s ease;
+        }
+
+        body.scene-3d-active #particles-layer {
+            opacity: 0;
+        }
+
+        .particle {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.72);
+            animation: floatDrift linear infinite;
+            will-change: transform, opacity;
+        }
+
+        @keyframes floatDrift {
+            0% {
+                transform: translateY(15px) translateX(0px) rotate(0deg) scale(0.9);
+                opacity: 0;
+            }
+
+            15% {
+                opacity: 0.85;
+            }
+
+            85% {
+                opacity: 0.75;
+            }
+
+            100% {
+                transform: translateY(-95px) translateX(18px) rotate(14deg) scale(1.08);
+                opacity: 0;
+            }
+        }
+
+        /* Screen Transitions */
+        .screen {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.96) translateY(12px);
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1) translateY(0);
+        }
+
+        .screen.exiting {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.92) translateY(-16px);
+        }
+
+        /* Gift Box Float & Pulse */
+        .gift-float {
+            animation: gentleBob 3.2s ease-in-out infinite;
+        }
+
+        @keyframes gentleBob {
+
+            0%,
+            100% {
+                transform: translateY(0px) rotate(-1deg);
+            }
+
+            50% {
+                transform: translateY(-10px) rotate(1deg);
+            }
+        }
+
+        .heart-pop-1 {
+            animation: heartFloat 2.8s ease-in-out infinite;
+        }
+
+        .heart-pop-2 {
+            animation: heartFloat 3.3s ease-in-out 0.4s infinite;
+        }
+
+        .heart-pop-3 {
+            animation: heartFloat 2.5s ease-in-out 0.8s infinite;
+        }
+
+        @keyframes heartFloat {
+
+            0%,
+            100% {
+                transform: translateY(0) scale(1);
+            }
+
+            50% {
+                transform: translateY(-7px) scale(1.06);
+            }
+        }
+
+        /* Tap Icon State */
+        .tap-btn {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+                background-color 0.25s ease,
+                box-shadow 0.25s ease;
+        }
+
+        .tap-btn.tapped {
+            background-color: rgba(255, 118, 174, 0.32);
+            box-shadow: 0 0 0 2px #ff7eb6, 0 0 18px rgba(255, 126, 182, 0.45);
+            transform: scale(1.1);
+        }
+
+        /* 3D Carousel Stage */
+        #stage-3d {
+            position: relative;
+            width: 100%;
+            height: 56dvh;
+            min-height: 280px;
+            max-height: 440px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1100px;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        #stage-3d:active {
+            cursor: grabbing;
+        }
+
+        #ring-pivot {
+            position: relative;
+            width: 0;
+            height: 0;
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+
+        .ring-card {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: var(--card-w, 128px);
+            height: var(--card-h, 170px);
+            margin-left: calc(var(--card-w, 128px) / -2);
+            margin-top: calc(var(--card-h, 170px) / -2);
+            border-radius: 14px;
+            background: #fff;
+            padding: 4px;
+            box-shadow: 0 14px 28px rgba(74, 14, 46, 0.14);
+            transform-style: preserve-3d;
+            backface-visibility: visible;
+        }
+
+        .ring-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+            display: block;
+            pointer-events: none;
+        }
+
+        /* Cross-browser soft floor reflection */
+        .ring-card .reflection {
+            position: absolute;
+            left: 4px;
+            right: 4px;
+            top: calc(100% + 8px);
+            height: 55%;
+            border-radius: 10px;
+            overflow: hidden;
+            transform: scaleY(-1);
+            opacity: 0.28;
+            pointer-events: none;
+            -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent 85%);
+            mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent 85%);
+        }
+
+        .ring-card .reflection img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Center Floor Text */
+        #ring-floor-text {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 220px;
+            margin-left: -110px;
+            margin-top: -55px;
+            text-align: center;
+            transform: translateY(72px) rotateX(90deg);
+            transform-style: preserve-3d;
+            pointer-events: none;
+        }
+
+        @media (max-width: 640px) {
+            #ring-floor-text {
+                width: 180px;
+                margin-left: -90px;
+                transform: translateY(62px) rotateX(90deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Floating Background Hearts & Sparkles -->
+    <div id="particles-layer"></div>
+
+    <!-- ================= SCREEN 1: GIFT INTRO ================= -->
+    <section id="screen-1" class="screen active">
+        <button id="gift-trigger" class="group flex flex-col items-center focus:outline-none cursor-pointer"
+            aria-label="Open your gift">
+            <div
+                class="gift-float relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center transition-transform duration-300 group-hover:scale-105 group-active:scale-95">
+                <img src="imgs/gift.png" alt="Open your gift"
+                    class="w-full h-full object-contain drop-shadow-[0_22px_28px_rgba(155,15,71,0.28)]" />
+            </div>
+            <p
+                class="mt-2 text-lg sm:text-xl font-bold tracking-tight text-[#4a0e2e] group-hover:scale-105 transition-transform">
+                Open your gift ♡
+            </p>
+        </button>
+    </section>
+
+    <!-- ================= SCREEN 2: IS THIS YOU? ================= -->
+    <section id="screen-2" class="screen">
+        <div
+            class="w-full max-w-md bg-[#fff9fb] rounded-[28px] shadow-[0_20px_50px_rgba(122,12,56,0.16)] px-7 py-10 sm:px-10 sm:py-12 text-center">
+            <h1 class="font-serif-italic text-3xl sm:text-4xl font-bold text-[#4a0e2e]">
+                Is this you?
+            </h1>
+
+            <div class="mt-7">
+                <input id="name-input" type="text" value="Rashiiii" maxlength="24"
+                    class="w-full max-w-[260px] mx-auto block text-center text-base font-semibold text-[#4a0e2e] bg-transparent border border-[#dfa2b8] rounded-full py-3.5 px-6 focus:outline-none focus:border-[#9b0f47] focus:ring-2 focus:ring-[#9b0f47]/20 transition"
+                    placeholder="Enter your name" />
+            </div>
+
+            <button id="btn-confirm-name"
+                class="mt-5 inline-flex items-center justify-center bg-[#9b0f47] hover:bg-[#7f0a39] active:scale-95 text-white font-semibold text-sm sm:text-base px-8 py-3.5 rounded-full shadow-md transition cursor-pointer">
+                That’s me ♡
+            </button>
+        </div>
+    </section>
+
+    <!-- ================= SCREEN 3: HAPPY BIRTHDAY + 4 TAPS ================= -->
+    <section id="screen-3" class="screen">
+        <div class="w-full max-w-md flex flex-col items-center text-center">
+            <div class="w-28 h-28 sm:w-32 sm:h-32 mb-1">
+                <img src="imgs/sticker2.gif" alt="Happy Birthday Sticker"
+                    class="w-full h-full object-contain drop-shadow-md" />
+            </div>
+
+            <h2 class="font-serif-italic text-3xl sm:text-4xl font-bold text-[#4a0e2e] leading-tight">
+                Happy Birthday,<br />
+                <span class="user-name">Rashiiii</span>!
+            </h2>
+
+            <!-- Dark Plum Interactive Card -->
+            <div
+                class="mt-6 w-full bg-[#321226] rounded-[28px] shadow-[0_22px_50px_rgba(50,18,38,0.34)] px-6 py-8 sm:px-8 sm:py-9 text-white">
+                <p class="text-sm sm:text-base font-medium text-white/90">
+                    Tap all four to open your note
+                </p>
+
+                <div class="mt-6 flex items-center justify-center gap-3 sm:gap-4">
+                    <button data-tap="0"
+                        class="tap-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-2xl sm:text-3xl cursor-pointer">🎂</button>
+                    <button data-tap="1"
+                        class="tap-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-2xl sm:text-3xl cursor-pointer">🎁</button>
+                    <button data-tap="2"
+                        class="tap-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-2xl sm:text-3xl cursor-pointer">🥳</button>
+                    <button data-tap="3"
+                        class="tap-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-2xl sm:text-3xl cursor-pointer">💖</button>
+                </div>
+
+                <p id="tap-counter" class="mt-5 text-sm font-medium text-white/75 tracking-wide">
+                    0 / 4
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= SCREEN 4: PERSONAL NOTE ================= -->
+    <section id="screen-4" class="screen">
+        <div class="w-full max-w-md flex flex-col items-center">
+            <!-- Cute Panda Holding Rose SVG perched on card -->
+            <div class="w-28 h-28 sm:w-32 sm:h-32 -mb-3 z-10">
+                <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-md" fill="none"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <!-- Panda Ears -->
+                    <circle cx="40" cy="34" r="14" fill="#3a2320" />
+                    <circle cx="96" cy="34" r="14" fill="#3a2320" />
+                    <!-- Panda Head -->
+                    <rect x="30" y="28" width="76" height="68" rx="34" fill="#ffffff" stroke="#3a2320"
+                        stroke-width="3.5" />
+                    <!-- Panda Body -->
+                    <path d="M40 92 Q36 122 44 128 L92 128 Q100 122 96 92 Z" fill="#ffffff" stroke="#3a2320"
+                        stroke-width="3.5" />
+                    <!-- Bowtie -->
+                    <ellipse cx="68" cy="97" rx="10" ry="5" fill="#3a2320" />
+                    <!-- Eyes & Blush -->
+                    <circle cx="56" cy="64" r="4" fill="#3a2320" />
+                    <circle cx="80" cy="64" r="4" fill="#3a2320" />
+                    <ellipse cx="44" cy="72" rx="7" ry="4.5" fill="#ffb8c6" />
+                    <ellipse cx="92" cy="72" rx="7" ry="4.5" fill="#ffb8c6" />
+                    <path d="M64 68 Q68 74 72 68" stroke="#3a2320" stroke-width="2.5" stroke-linecap="round" />
+                    <!-- Red Rose -->
+                    <line x1="106" y1="78" x2="98" y2="114" stroke="#4f8f44" stroke-width="3.5"
+                        stroke-linecap="round" />
+                    <circle cx="107" cy="72" r="12" fill="#e63956" stroke="#3a2320" stroke-width="2.8" />
+                    <path d="M102 70 Q107 64 112 71 Q107 77 103 72" stroke="#99162d" stroke-width="2" fill="none" />
+                </svg>
+            </div>
+
+            <div
+                class="w-full bg-[#321226] rounded-[28px] shadow-[0_22px_50px_rgba(50,18,38,0.34)] px-7 py-9 sm:px-10 sm:py-11 text-center text-white">
+                <p contenteditable="true"
+                    class="text-[11px] sm:text-xs font-semibold tracking-[0.22em] uppercase text-white/70 focus:outline-none focus:text-white cursor-text">
+                    JUST FOR YOU
+                </p>
+
+                <p id="note-text" class="mt-5 font-serif-italic text-xl sm:text-2xl leading-relaxed text-white">
+                    <span class="user-name">Rashiiii</span>, yaad hai? Baarish mein ek chhatri thi, phir bhi dono bheeg
+                    gaye the. ♡
+                </p>
+
+                <button id="btn-note-next"
+                    class="mt-8 inline-flex items-center justify-center bg-[#9b0f47] hover:bg-[#7f0a39] active:scale-95 text-white font-semibold text-sm sm:text-base px-8 py-3.5 rounded-full shadow-md transition cursor-pointer">
+                    Next →
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= SCREEN 5: CELEBRATE IN STYLE? ================= -->
+    <section id="screen-5" class="screen">
+        <div
+            class="w-full max-w-md bg-[#fff9fb] rounded-[28px] shadow-[0_20px_50px_rgba(122,12,56,0.16)] px-7 py-9 sm:px-10 sm:py-11 text-center">
+            <div class="w-28 h-28 mx-auto mb-4">
+                <img src="imgs/sticker3.gif" alt="Celebrate in style sticker"
+                    class="w-full h-full object-contain drop-shadow-sm" />
+            </div>
+
+            <h2 class="font-serif-italic text-3xl sm:text-4xl font-bold text-[#4a0e2e]">
+                Celebrate in style?
+            </h2>
+
+            <div class="mt-7 flex flex-col items-center gap-3">
+                <button
+                    class="btn-celebrate w-full max-w-[230px] bg-[#9b0f47] hover:bg-[#7f0a39] active:scale-95 text-white font-semibold text-sm sm:text-base py-3.5 px-6 rounded-full shadow-md transition cursor-pointer">
+                    Absolutely! 🎉
+                </button>
+
+                <button
+                    class="btn-celebrate w-full max-w-[230px] bg-[#ffe6ee] hover:bg-[#ffd6e4] active:scale-95 text-[#7a123b] font-semibold text-sm sm:text-base py-3.5 px-6 rounded-full transition cursor-pointer">
+                    Maybe another time
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= SCREEN 6: YAY! ================= -->
+    <section id="screen-6" class="screen">
+        <div
+            class="w-full max-w-md bg-[#fff9fb] rounded-[28px] shadow-[0_20px_50px_rgba(122,12,56,0.16)] px-7 py-10 sm:px-10 sm:py-12 text-center">
+            <h2 class="font-serif-italic text-4xl sm:text-5xl font-bold text-[#4a0e2e]">
+                Yay!
+            </h2>
+            <p class="mt-4 text-base sm:text-lg text-[#5c2540]">
+                One more surprise for you.
+            </p>
+            <button id="btn-show-surprise"
+                class="mt-7 inline-flex items-center justify-center bg-[#9b0f47] hover:bg-[#7f0a39] active:scale-95 text-white font-semibold text-sm sm:text-base px-9 py-3.5 rounded-full shadow-md transition cursor-pointer">
+                Show me ♡
+            </button>
+        </div>
+    </section>
+
+    <!-- ================= SCREEN 7: 3D PHOTO RING ================= -->
+    <section id="screen-7" class="screen !justify-between py-4 sm:py-6">
+        <div class="h-1"></div>
+
+        <!-- Interactive 3D Stage -->
+        <div id="stage-3d">
+            <div id="ring-pivot">
+                <!-- Center Floor Text -->
+                <div id="ring-floor-text">
+                    <div
+                        class="font-serif-italic text-xl sm:text-3xl font-bold leading-snug text-[#a0134d] drop-shadow-sm">
+                        Happy<br />Birthday<br /><span class="user-name">Rashiiii</span>
+                    </div>
+                </div>
+                <!-- Photo cards injected by JS -->
+            </div>
+        </div>
+
+        <!-- Bottom Controls -->
+        <div class="flex flex-col items-center gap-2 z-20 pb-1">
+            <p class="text-[11px] sm:text-sm font-medium text-[#5e2a42]/80">
+                Drag to turn or tilt • Pinch to zoom
+            </p>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="ctrl-replay"
+                    class="bg-[#9b0f47] hover:bg-[#7f0a39] active:scale-95 text-white font-semibold text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-full shadow-md transition cursor-pointer">
+                    Replay
+                </button>
+                <button id="ctrl-zoom-out"
+                    class="w-9 h-9 sm:w-10 sm:h-10 bg-[#9b0f47] hover:bg-[#7f0a39] active:scale-95 text-white font-bold text-base sm:text-lg rounded-full shadow-md flex items-center justify-center transition cursor-pointer"
+                    aria-label="Zoom out">
+                    −
+                </button>
+                <button id="ctrl-zoom-in"
+                    class="w-9 h-9 sm:w-10 sm:h-10 bg-[#9b0f47] hover:bg-[#7f0a39] active:scale-95 text-white font-bold text-base sm:text-lg rounded-full shadow-md flex items-center justify-center transition cursor-pointer"
+                    aria-label="Zoom in">
+                    +
+                </button>
+                <button id="ctrl-pause"
+                    class="bg-[#9b0f47] hover:bg-[#7f0a39] active:scale-95 text-white font-semibold text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-full shadow-md transition cursor-pointer min-w-[74px] sm:min-w-[82px]">
+                    Pause
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bottom Badge -->
+    <div class="fixed bottom-2.5 right-3 z-30 pointer-events-none">
+        <span class="inline-block bg-white/75 backdrop-blur-sm text-[#7a123b] text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-sm border border-[#f5c2d4]/70">
+            anup9856
+        </span>
+    </div>
+
+    <script>
+        // ================= EASY CUSTOMIZATION =================
+        const CONFIG = {
+            defaultName: "Rashiiii",
+            // Replace these 8 URLs with your own photo paths (e.g. "images/photo1.jpg")
+            photos: [
+                "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80",
+                "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80",
+                "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=80",
+                "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+                "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+                "https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43?auto=format&fit=crop&w=400&q=80",
+                "https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=400&q=80",
+                "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80"
+            ]
+        };
+
+        // ================= FLOATING PARTICLES =================
+        const particlesLayer = document.getElementById("particles-layer");
+        const symbols = ["♡", "✦", "✧", "♡"];
+        for (let i = 0; i < 34; i++) {
+            const el = document.createElement("span");
+            el.className = "particle";
+            el.textContent = symbols[i % symbols.length];
+            el.style.left = Math.random() * 100 + "%";
+            el.style.top = (10 + Math.random() * 90) + "%";
+            el.style.fontSize = (18 + Math.random() * 20) + "px";
+            el.style.animationDuration = (5 + Math.random() * 7) + "s";
+            el.style.animationDelay = (-Math.random() * 8) + "s";
+            particlesLayer.appendChild(el);
+        }
+
+        // ================= SCREEN MANAGER =================
+        let currentScreenId = "screen-1";
+        let isTransitioning = false;
+
+        function goToScreen(nextId) {
+            if (isTransitioning || nextId === currentScreenId) return;
+            isTransitioning = true;
+
+            const currentEl = document.getElementById(currentScreenId);
+            const nextEl = document.getElementById(nextId);
+
+            currentEl.classList.remove("active");
+            currentEl.classList.add("exiting");
+
+            setTimeout(() => {
+                currentEl.classList.remove("exiting");
+                document.body.classList.toggle("scene-3d-active", nextId === "screen-7");
+                nextEl.classList.add("active");
+                currentScreenId = nextId;
+                isTransitioning = false;
+
+                if (nextId === "screen-7") {
+                    startCarouselLoop();
+                    fireConfetti();
+                }
+            }, 420);
+        }
+
+        function fireConfetti() {
+            if (typeof confetti !== "function") return;
+            confetti({
+                particleCount: 70,
+                spread: 75,
+                origin: { y: 0.62 },
+                colors: ["#ff2a85", "#ff85b5", "#9b0f47", "#ffd1e1", "#ffffff"]
+            });
+        }
+
+        // ================= NAME SYNC =================
+        const nameInput = document.getElementById("name-input");
+        function syncName() {
+            const cleanName = nameInput.value.trim() || CONFIG.defaultName;
+            document.querySelectorAll(".user-name").forEach(el => {
+                el.textContent = cleanName;
+            });
+        }
+        nameInput.addEventListener("input", syncName);
+
+        // ================= FLOW WIRING =================
+        // Screen 1 -> Screen 2
+        document.getElementById("gift-trigger").addEventListener("click", () => {
+            goToScreen("screen-2");
+        });
+
+        // Screen 2 -> Screen 3
+        document.getElementById("btn-confirm-name").addEventListener("click", () => {
+            syncName();
+            goToScreen("screen-3");
+        });
+
+        // Screen 3 -> 4-Tap Unlock -> Screen 4
+        const tappedSet = new Set();
+        const tapCounter = document.getElementById("tap-counter");
+        const tapButtons = document.querySelectorAll(".tap-btn");
+
+        tapButtons.forEach(btn => {
+            btn.addEventListener("click", () => {
+                const idx = btn.dataset.tap;
+                if (!tappedSet.has(idx)) {
+                    tappedSet.add(idx);
+                    btn.classList.add("tapped");
+                    tapCounter.textContent = `${tappedSet.size} / 4`;
+
+                    if (tappedSet.size === 4) {
+                        fireConfetti();
+                        setTimeout(() => goToScreen("screen-4"), 550);
+                    }
+                }
+            });
+        });
+
+        // Screen 4 -> Screen 5
+        document.getElementById("btn-note-next").addEventListener("click", () => {
+            goToScreen("screen-5");
+        });
+
+        // Screen 5 -> BOTH "Absolutely!" & "Maybe another time" open Screen 6 ("Yay!")
+        document.querySelectorAll(".btn-celebrate").forEach(btn => {
+            btn.addEventListener("click", () => {
+                fireConfetti();
+                goToScreen("screen-6");
+            });
+        });
+
+        // Screen 6 -> Screen 7 (3D Ring)
+        document.getElementById("btn-show-surprise").addEventListener("click", () => {
+            goToScreen("screen-7");
+        });
+
+        // ================= 3D PHOTO RING ENGINE =================
+        const stage3d = document.getElementById("stage-3d");
+        const ringPivot = document.getElementById("ring-pivot");
+        const ctrlPause = document.getElementById("ctrl-pause");
+
+        let rotY = 0;
+        let rotX = -22; // Starts slightly tilted so you see both ring & center text
+        let zoom = 1;
+        let isPaused = false;
+        let isDragging = false;
+        let lastX = 0;
+        let lastY = 0;
+        let pinchStartDist = 0;
+        let pinchStartZoom = 1;
+        let rafId = null;
+
+        function buildRing() {
+            // Remove existing cards if rebuilding on resize
+            ringPivot.querySelectorAll(".ring-card").forEach(n => n.remove());
+
+            const isMobile = window.innerWidth < 640;
+            const cardW = isMobile ? 82 : 118;
+            const cardH = isMobile ? 110 : 156;
+            const radius = isMobile ? 138 : 210;
+            const count = CONFIG.photos.length;
+
+            ringPivot.style.setProperty("--card-w", cardW + "px");
+            ringPivot.style.setProperty("--card-h", cardH + "px");
+
+            CONFIG.photos.forEach((src, i) => {
+                const angle = (360 / count) * i;
+                const card = document.createElement("div");
+                card.className = "ring-card";
+                card.style.transform = `rotateY(${angle}deg) translateZ(${radius}px)`;
+                card.innerHTML = `
+          <img src="${src}" alt="Memory ${i + 1}" draggable="false" />
+          <div class="reflection">
+            <img src="${src}" alt="" draggable="false" />
+          </div>
+        `;
+                ringPivot.appendChild(card);
+            });
+        }
+
+        function applyRingTransform() {
+            ringPivot.style.transform = `scale3d(${zoom}, ${zoom}, ${zoom}) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+        }
+
+        function startCarouselLoop() {
+            if (rafId) cancelAnimationFrame(rafId);
+            zoom = 0.35;
+            const introStart = performance.now();
+            const introDuration = 800;
+
+            function tick(now) {
+                const elapsed = now - introStart;
+                if (elapsed < introDuration) {
+                    const t = elapsed / introDuration;
+                    const easeOut = 1 - Math.pow(1 - t, 3);
+                    zoom = 0.35 + (1 - 0.35) * easeOut;
+                }
+                if (!isPaused && !isDragging && currentScreenId === "screen-7") {
+                    rotY -= 0.35;
+                }
+                applyRingTransform();
+                rafId = requestAnimationFrame(tick);
+            }
+            rafId = requestAnimationFrame(tick);
+        }
+
+        // Mouse / Touch Drag to Turn & Tilt
+        stage3d.addEventListener("pointerdown", (e) => {
+            if (e.pointerType === "touch") return; // handled by touch events for pinch support
+            isDragging = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            stage3d.setPointerCapture(e.pointerId);
+        });
+
+        stage3d.addEventListener("pointermove", (e) => {
+            if (!isDragging || e.pointerType === "touch") return;
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            rotY += dx * 0.45;
+            rotX = Math.max(-72, Math.min(18, rotX - dy * 0.35));
+        });
+
+        stage3d.addEventListener("pointerup", () => { isDragging = false; });
+        stage3d.addEventListener("pointercancel", () => { isDragging = false; });
+
+        // Touch Drag + Pinch to Zoom
+        stage3d.addEventListener("touchstart", (e) => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                lastX = e.touches[0].clientX;
+                lastY = e.touches[0].clientY;
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                pinchStartDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                pinchStartZoom = zoom;
+            }
+        }, { passive: true });
+
+        stage3d.addEventListener("touchmove", (e) => {
+            if (e.touches.length === 1 && isDragging) {
+                const dx = e.touches[0].clientX - lastX;
+                const dy = e.touches[0].clientY - lastY;
+                lastX = e.touches[0].clientX;
+                lastY = e.touches[0].clientY;
+                rotY += dx * 0.5;
+                rotX = Math.max(-72, Math.min(18, rotX - dy * 0.4));
+            } else if (e.touches.length === 2) {
+                const dist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                if (pinchStartDist > 0) {
+                    zoom = Math.max(0.55, Math.min(1.75, pinchStartZoom * (dist / pinchStartDist)));
+                }
+            }
+        }, { passive: true });
+
+        stage3d.addEventListener("touchend", () => { isDragging = false; });
+
+        // Mouse Wheel Zoom
+        stage3d.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            zoom = Math.max(0.55, Math.min(1.75, zoom - e.deltaY * 0.001));
+        }, { passive: false });
+
+        // Bottom Control Buttons
+        document.getElementById("ctrl-zoom-in").addEventListener("click", () => {
+            zoom = Math.min(1.75, +(zoom + 0.15).toFixed(2));
+        });
+
+        document.getElementById("ctrl-zoom-out").addEventListener("click", () => {
+            zoom = Math.max(0.55, +(zoom - 0.15).toFixed(2));
+        });
+
+        ctrlPause.addEventListener("click", () => {
+            isPaused = !isPaused;
+            ctrlPause.textContent = isPaused ? "Play" : "Pause";
+        });
+
+        document.getElementById("ctrl-replay").addEventListener("click", () => {
+            // Reset 4-tap state & 3D camera
+            tappedSet.clear();
+            tapButtons.forEach(b => b.classList.remove("tapped"));
+            tapCounter.textContent = "0 / 4";
+            rotY = 0;
+            rotX = -22;
+            zoom = 1;
+            isPaused = false;
+            ctrlPause.textContent = "Pause";
+            goToScreen("screen-1");
+        });
+
+        // Init 3D Ring & Responsive Resize
+        buildRing();
+        window.addEventListener("resize", buildRing);
+    </script>
+</body>
+
+</html>
